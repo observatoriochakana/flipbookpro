@@ -5,13 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flipbook Studio Pro</title>
     <link rel="stylesheet" href="styles.css">
-    <!-- Librería PDF.js para leer documentos PDF -->
-    <script src="https://cloudflare.com"></script>
-    <!-- Librería StPageFlip para el efecto 3D de libro -->
-    <script src="https://jsdelivr.net"></script>
-    <!-- Iconos Lucide -->
-    <script src="https://unpkg.com"></script>
+    <script>
+        // Construir URLs completas sin recortes
+        const p1 = "https://cloudflare.com";
+        const p2 = "pdf.js/3.11.174/";
+        window.PDF_WORKER_URL = p1 + p2 + "pdf.worker.min.js";
+
+        document.write('<script src="' + p1 + p2 + 'pdf.min.js"><\/script>');
+        document.write('<script src="https://jsdelivr.net"><\/script>');
+        document.write('<script src="https://unpkg.com"><\/script>');
+    </script>
 </head>
+
 <body>
     <div class="app-container">
         <!-- Barra Lateral de Control Total -->
