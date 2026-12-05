@@ -5,16 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flipbook Studio Pro</title>
     <link rel="stylesheet" href="styles.css">
-    <script>
-        // Construir URLs completas sin recortes
-        const p1 = "https://cloudflare.com";
-        const p2 = "pdf.js/3.11.174/";
-        window.PDF_WORKER_URL = p1 + p2 + "pdf.worker.min.js";
-
-        document.write('<script src="' + p1 + p2 + 'pdf.min.js"><\/script>');
-        document.write('<script src="https://jsdelivr.net"><\/script>');
-        document.write('<script src="https://unpkg.com"><\/script>');
-    </script>
+    <script src="libs/pdf.min.js"></script>
+    <script src="libs/page-flip.min.js"></script>
+    <script src="libs/lucide.min.js"></script>
 </head>
 
 <body>
