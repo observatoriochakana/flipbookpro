@@ -8,6 +8,16 @@
     <script src="libs/pdf.min.js"></script>
     <script src="libs/page-flip.min.js"></script>
     <script src="libs/lucide.min.js"></script>
+    <script src="https://cloudflare.com"></script>
+
+
+            <!-- Barra Rápida Superior Pro -->
+            <div class="pro-topbar">
+                <button id="quickSearchBtn" class="pro-pill-btn" title="Buscar texto"><i data-lucide="search"></i> Buscar</button>
+                <button id="quickReaderBtn" class="pro-pill-btn" title="Modo Lectura"><i data-lucide="book-open-check"></i> Lectura</button>
+                <button id="presentationBtn" class="pro-pill-btn" title="Modo Presentación Limpio"><i data-lucide="monitor-play"></i> Presentar</button>
+            </div>
+
 </head>
 
 <body>
@@ -36,7 +46,7 @@
                     <div class="control-row">
                         <span>Orientación:</span>
                         <select id="orientationSelect">
-                            <option value="auto">Automática (Detectar PDF)</option>
+                            <option value="auto">Automática (PDF)</option>
                             <option value="portrait">Vertical (Libro Clásico)</option>
                             <option value="landscape">Horizontal (Catálogo/Revista)</option>
                         </select>
@@ -135,7 +145,7 @@
                     </div>
                 </div>
 
-                                <!-- Sección 6: Capa Multimedia (Hotspots) -->
+                <!-- Sección 6: Capa Multimedia (Hotspots) -->
                 <div class="control-group">
                     <label class="group-title">6. Zonas Interactivas</label>
                     <button id="toggleHotspotModeBtn" class="upload-btn" style="background:#374151;">
@@ -144,9 +154,32 @@
                     <p style="font-size:0.75rem; color:#9ca3af;">Actívalo y haz clic sobre cualquier página para insertar videos de YouTube, enlaces o notas.</p>
                 </div>
 
+                                <!-- Sección 7: Marca Blanca y Privacidad -->
+                <div class="control-group">
+                    <label class="group-title">7. Marca Blanca y Seguridad</label>
+                    <div class="control-row">
+                        <span>Título Visor:</span>
+                        <input type="text" id="brandNameInput" value="Flipbook Studio" placeholder="Tu Marca">
+                    </div>
+                    <div class="control-row">
+                        <span>Contraseña:</span>
+                        <input type="text" id="bookPasswordInput" placeholder="Opcional (Export)">
+                    </div>
+                    <div class="control-row">
+                        <span>Bloquear Clic Derecho:</span>
+                        <input type="checkbox" id="protectContentCheck">
+                    </div>
+                </div>
+
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
                     <button id="exportHtmlBtn" class="primary-btn" style="background: #10b981;">
                         <i data-lucide="download"></i> Exportar Libro (HTML Único)
+                    </button>
+                                        <button id="mockup3dBtn" class="primary-btn" style="background: #8b5cf6;">
+                        <i data-lucide="box"></i> Generar Portada 3D (PNG)
+                    </button>
+                    <button id="exportZipBtn" class="primary-btn" style="background: #0ea5e9;">
+                        <i data-lucide="folder-archive"></i> Exportar Paquete Web (.ZIP)
                     </button>
                     <button id="saveConfigBtn" class="primary-btn">
                         <i data-lucide="save"></i> Guardar Ajustes Locales
@@ -161,6 +194,13 @@
             <button id="openSidebarBtn" class="floating-open-btn" style="display:none;">
                 <i data-lucide="sliders"></i> Ajustes
             </button>
+
+                        <!-- Barra Rápida Superior Pro -->
+            <div class="pro-topbar">
+                <button id="quickSearchBtn" class="pro-pill-btn" title="Buscar texto"><i data-lucide="search"></i> Buscar</button>
+                <button id="quickReaderBtn" class="pro-pill-btn" title="Modo Lectura"><i data-lucide="book-open-check"></i> Lectura</button>
+                <button id="presentationBtn" class="pro-pill-btn" title="Modo Presentación Limpio"><i data-lucide="monitor-play"></i> Presentar</button>
+            </div>
 
             <!-- Pantalla de Carga -->
             <div id="loaderOverlay" class="loader-overlay" style="display:none;">

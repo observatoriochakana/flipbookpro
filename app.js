@@ -1,4 +1,3 @@
-const cdnBase = 'libs/pdf.worker.min.js';
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js';
 lucide.createIcons();
 
@@ -549,128 +548,6 @@ document.getElementById('saveConfigBtn').onclick = () => {
 })();
 
 // ==========================================
-// 8. EXPORTADOR PRO A ARCHIVO HTML ÚNICO
-// ==========================================
-document.getElementById('exportHtmlBtn').onclick = async () => {
-    if (state.pagesData.length === 0) {
-        return alert('⚠️ Primero sube un libro en PDF para poder exportarlo.');
-    }
-
-    showLoader(true, 'Empaquetando libro interactivo autónomo...');
-
-    try {
-        // Leer el motor 3D local para incrustarlo dentro del HTML exportado
-        const pageFlipCode = await fetch('libs/page-flip.min.js').then(r => r.text());
-        const fileName = document.getElementById('fileNameDisplay').textContent.replace(/\.pdf$/i, '') || 'mi-flipbook';
-        const pagesJson = JSON.stringify(state.pagesData);
-        const configJson = JSON.stringify(state.config);
-
-        const standaloneHtml = `<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${fileName} - Flipbook Interactivo</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-  body { height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; background: ${state.config.bgColor1}; color: #fff; background-size: cover; background-position: center; }
-  body.wood { background-image: radial-gradient(circle, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.7) 100%), repeating-linear-gradient(90deg, #3e2723 0px, #4e342e 40px, #3e2723 80px); }
-  #stage { flex: 1; width: 100%; display: flex; justify-content: center; align-items: center; padding: 16px 16px 76px 16px; transition: transform 0.2s; }
-  .page { background: white; overflow: hidden; }
-  .page img { width: 100%; height: 100%; object-fit: fill; display: block; }
-  .bar { position: fixed; bottom: 16px; background: rgba(17,24,39,0.9); backdrop-filter: blur(8px); padding: 8px 20px; border-radius: 50px; display: flex; align-items: center; gap: 16px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); z-index: 50; }
-  .bar button { background: transparent; border: none; color: white; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
-  .bar button:hover { color: ${state.config.accentColor}; background: rgba(255,255,255,0.1); }
-  .counter { font-size: 0.9rem; color: #cbd5e1; }
-</style>
-<script>${pageFlipCode}<\/script>
-</head>
-<body>
-<div id="stage"><div id="book"></div></div>
-<div class="bar">
-  <button onclick="pf.flipPrev()" title="Anterior">◀</button>
-  <span class="counter">Página <b id="cur">1</b> de <b id="tot">0</b></span>
-  <button onclick="pf.flipNext()" title="Siguiente">▶</button>
-  <button onclick="toggleFull()" title="Pantalla Completa">⛶</button>
-</div>
-<script>
-  const pages = ${pagesJson};
-  const cfg = ${configJson};
-  document.getElementById('tot').textContent = pages.length;
-
-  if (cfg.bgType === 'gradient') document.body.style.backgroundImage = 'linear-gradient(135deg, ' + cfg.bgColor1 + ', ' + cfg.bgColor2 + ')';
-  else if (cfg.bgType === 'wood') document.body.classList.add('wood');
-
-  let audioCtx = null;
-  function playSound() {
-    if (!cfg.soundEnabled || cfg.volume <= 0) return;
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const dur = cfg.soundType === 'cardboard' ? 0.35 : 0.22;
-    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
-    const src = audioCtx.createBufferSource(); src.buffer = buf;
-    const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass';
-    flt.frequency.value = cfg.soundType === 'crisp' ? 1800 : (cfg.soundType === 'soft' ? 900 : 500);
-    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(cfg.volume * 0.6, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
-    src.connect(flt); flt.connect(gain); gain.connect(audioCtx.destination); src.start();
-  }
-
-  let pf = null;
-  function initBook() {
-    const curPage = pf ? pf.getCurrentPageIndex() : 0;
-    if (pf) pf.destroy();
-    const book = document.getElementById('book');
-    book.innerHTML = '';
-    const stage = document.getElementById('stage');
-    const isSingle = cfg.displayMode === 'single' || window.innerWidth <= 800;
-    const ratio = pages[0].width / pages[0].height;
-    let h = Math.min(stage.clientHeight - 30, 750);
-    let w = h * ratio;
-    const totW = isSingle ? w : w * 2;
-    if (totW > stage.clientWidth - 30) { const s = (stage.clientWidth - 30) / totW; w *= s; h *= s; }
-
-    pages.forEach((p, idx) => {
-      const div = document.createElement('div');
-      div.className = 'page';
-      div.dataset.density = (cfg.hardCover && (idx === 0 || idx === pages.length - 1)) ? 'hard' : 'soft';
-      div.innerHTML = '<img src="' + p.imgUrl + '">';
-      book.appendChild(div);
-    });
-
-    pf = new St.PageFlip(book, {
-      width: Math.round(w), height: Math.round(h), size: 'fixed',
-      maxShadowOpacity: parseFloat(cfg.shadowOpacity), showCover: cfg.hardCover,
-      flippingTime: parseInt(cfg.flipTime), usePortrait: isSingle
-    });
-    pf.loadFromHTML(document.querySelectorAll('.page'));
-    pf.on('flip', (e) => { playSound(); document.getElementById('cur').textContent = e.data + 1; });
-    if (curPage > 0) setTimeout(() => pf.turnToPage(curPage), 50);
-  }
-
-  window.addEventListener('resize', () => { clearTimeout(window._rt); window._rt = setTimeout(initBook, 250); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') pf.flipNext(); if (e.key === 'ArrowLeft') pf.flipPrev(); });
-  function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
-  initBook();
-<\/script>
-</body>
-</html>`;
-
-        // Descargar el archivo HTML generado
-        const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `${fileName}-flipbook.html`;
-        link.click();
-    } catch (err) {
-        alert('Error al exportar el libro: ' + err.message);
-    } finally {
-        showLoader(false);
-    }
-};
-
-// ==========================================
 // 9. BUSCADOR INTELIGENTE DE TEXTO EN PDF
 // ==========================================
 document.querySelectorAll('.toc-tab').forEach(tab => {
@@ -880,7 +757,11 @@ function triggerHotspotAction(hs) {
         const videoId = match ? match[1] : hs.content;
         document.getElementById('mediaModalBody').innerHTML = `
             <div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:8px;">
-                <iframe src="https://youtube.com{videoId}?autoplay=1" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;" allowfullscreen></iframe>
+const embedUrl = 'https://youtube.com' + videoId + '?autoplay=1';
+document.getElementById('mediaModalBody').innerHTML = `
+    <div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:8px;">
+        <iframe src="${embedUrl}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;" allowfullscreen></iframe>
+    </div>`;
             </div>`;
     } else {
         document.getElementById('mediaModalBody').innerHTML = `<p style="line-height:1.6; color:#e5e7eb; font-size:0.95rem;">${hs.content}</p>`;
@@ -1043,3 +924,318 @@ bookStageEl.addEventListener('touchmove', (e) => {
 bookStageEl.addEventListener('touchend', () => {
     initialPinchDist = null;
 });
+
+// ==========================================
+// 15. BARRA RÁPIDA PRO, PRESENTACIÓN Y MARCA BLANCA
+// ==========================================
+document.getElementById('quickSearchBtn').onclick = () => {
+    document.getElementById('tocDrawer').classList.add('open');
+    document.querySelector('[data-tab="search"]').click();
+    setTimeout(() => document.getElementById('pdfSearchInput').focus(), 100);
+};
+
+document.getElementById('quickReaderBtn').onclick = () => openReaderMode();
+
+// Modo Presentación Limpio (oculta barra lateral y barras flotantes)
+let presentationActive = false;
+document.getElementById('presentationBtn').onclick = () => {
+    presentationActive = !presentationActive;
+    document.getElementById('sidebar').classList.toggle('collapsed', presentationActive);
+    document.getElementById('openSidebarBtn').style.display = presentationActive ? 'flex' : 'none';
+    document.querySelector('.bottom-toolbar').style.opacity = presentationActive ? '0.25' : '1';
+    setTimeout(buildFlipbook, 320);
+};
+
+// Actualizar título de Marca Blanca en vivo
+document.getElementById('brandNameInput').addEventListener('input', (e) => {
+    const val = e.target.value.trim() || 'Flipbook Studio';
+    document.querySelector('.sidebar-header h2').innerHTML = `<i data-lucide="book-open"></i> ${val}`;
+    lucide.createIcons();
+});
+
+// ==========================================
+// 16. GENERADOR DE PORTADA 3D (MOCKUP PNG TRANSPARENTE)
+// ==========================================
+document.getElementById('mockup3dBtn').onclick = async () => {
+    if (!state.pdfDoc) return alert('⚠️ Primero sube un libro en PDF.');
+    showLoader(true, 'Generando Mockup 3D de alta calidad...');
+
+    try {
+        // Renderizar la portada (página 1) en máxima nitidez
+        const page = await state.pdfDoc.getPage(1);
+        const vp = page.getViewport({ scale: 2.0 });
+        const coverCanvas = document.createElement('canvas');
+        coverCanvas.width = vp.width;
+        coverCanvas.height = vp.height;
+        await page.render({ canvasContext: coverCanvas.getContext('2d'), viewport: vp }).promise;
+
+        // Crear lienzo transparente para el libro 3D en perspectiva
+        const outCanvas = document.createElement('canvas');
+        const w = 900;
+        const h = 1100;
+        outCanvas.width = w;
+        outCanvas.height = h;
+        const ctx = outCanvas.getContext('2d');
+
+        // Sombra realista proyectada en el suelo
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(w * 0.52, h * 0.90, 290, 38, 0, 0, Math.PI * 2);
+        const shadowGrad = ctx.createRadialGradient(w * 0.52, h * 0.90, 20, w * 0.52, h * 0.90, 290);
+        shadowGrad.addColorStop(0, 'rgba(0,0,0,0.55)');
+        shadowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shadowGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Coordenadas del libro en perspectiva isométrica
+        const bookTopY = 120;
+        const bookBotY = 950;
+        const spineLeftX = 210;
+        const spineRightX = 265;
+        const coverRightX = 740;
+        const perspectiveDrop = 45;
+
+        // 1. Lomo del libro (3D)
+        ctx.beginPath();
+        ctx.moveTo(spineLeftX, bookTopY + 20);
+        ctx.lineTo(spineRightX, bookTopY);
+        ctx.lineTo(spineRightX, bookBotY);
+        ctx.lineTo(spineLeftX, bookBotY - 25);
+        ctx.closePath();
+        const spineGrad = ctx.createLinearGradient(spineLeftX, 0, spineRightX, 0);
+        spineGrad.addColorStop(0, '#1f2937');
+        spineGrad.addColorStop(0.5, '#4b5563');
+        spineGrad.addColorStop(1, '#111827');
+        ctx.fillStyle = spineGrad;
+        ctx.fill();
+
+        // 2. Portada principal con deformación en perspectiva por franjas verticales
+        const coverW = coverRightX - spineRightX;
+        const slices = 120;
+        for (let i = 0; i < slices; i++) {
+            const t = i / slices;
+            const srcX = t * coverCanvas.width;
+            const srcW = coverCanvas.width / slices;
+
+            const dstX = spineRightX + t * coverW;
+            const dstW = (coverW / slices) + 0.8;
+            const topOffset = t * perspectiveDrop;
+            const botOffset = t * -perspectiveDrop;
+
+            const dstY = bookTopY + topOffset;
+            const dstH = (bookBotY + botOffset) - dstY;
+
+            ctx.drawImage(coverCanvas, srcX, 0, srcW, coverCanvas.height, dstX, dstY, dstW, dstH);
+        }
+
+        // 3. Brillo satinado y pliegue del lomo sobre la portada
+        const glossGrad = ctx.createLinearGradient(spineRightX, 0, coverRightX, 0);
+        glossGrad.addColorStop(0, 'rgba(0,0,0,0.35)');
+        glossGrad.addColorStop(0.04, 'rgba(255,255,255,0.28)');
+        glossGrad.addColorStop(0.12, 'rgba(255,255,255,0)');
+        glossGrad.addColorStop(0.85, 'rgba(255,255,255,0.08)');
+        glossGrad.addColorStop(1, 'rgba(0,0,0,0.15)');
+
+        ctx.beginPath();
+        ctx.moveTo(spineRightX, bookTopY);
+        ctx.lineTo(coverRightX, bookTopY + perspectiveDrop);
+        ctx.lineTo(coverRightX, bookBotY - perspectiveDrop);
+        ctx.lineTo(spineRightX, bookBotY);
+        ctx.closePath();
+        ctx.fillStyle = glossGrad;
+        ctx.fill();
+
+        // Descargar Mockup PNG transparente
+        const fileName = document.getElementById('fileNameDisplay').textContent.replace(/\.pdf$/i, '') || 'libro';
+        const link = document.createElement('a');
+        link.download = `${fileName}-mockup-3D.png`;
+        link.href = outCanvas.toDataURL('image/png');
+        link.click();
+    } catch (err) {
+        alert('Error al generar mockup 3D: ' + err.message);
+    } finally {
+        showLoader(false);
+    }
+};
+
+// ==========================================
+// 17. EXPORTADOR PROFESIONAL (HTML / PAQUETE WEB)
+// ==========================================
+async function generateExportPackage(fileNameOverride = null) {
+    if (!state.pdfDoc) {
+        return alert('⚠️ Primero sube un libro en PDF para poder exportarlo.');
+    }
+
+    const totalPages = state.pdfDoc.numPages;
+    showLoader(true, 'Preparando páginas en alta calidad para exportar...');
+
+    try {
+        for (let i = 0; i < totalPages; i++) {
+            showLoader(true, `Empaquetando página ${i + 1} de ${totalPages}...`);
+            await renderSinglePage(i, 1.6);
+        }
+
+        const pageFlipCode = await fetch('libs/page-flip.min.js').then(r => r.text());
+        const rawName = document.getElementById('fileNameDisplay').textContent.replace(/\.pdf$/i, '') || 'mi-flipbook';
+        const brandName = document.getElementById('brandNameInput').value.trim() || rawName;
+        const password = document.getElementById('bookPasswordInput').value.trim();
+        const protectContent = document.getElementById('protectContentCheck').checked;
+
+        const pagesJson = JSON.stringify(state.pagesData);
+        const configJson = JSON.stringify(state.config);
+        const hotspotsJson = JSON.stringify(state.hotspots);
+        const openScript = '<' + 'script>';
+        const closeScript = '<' + '/script>';
+
+        const partHead = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${brandName}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; background: ${state.config.bgColor1}; color: #fff; background-size: cover; background-position: center; ${protectContent ? 'user-select: none;' : ''} }
+  body.wood { background-image: radial-gradient(circle, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.7) 100%), repeating-linear-gradient(90deg, #3e2723 0px, #4e342e 40px, #3e2723 80px); }
+  .brand-badge { position: fixed; top: 14px; left: 18px; background: rgba(17,24,39,0.85); backdrop-filter: blur(8px); padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; color: ${state.config.accentColor}; border: 1px solid rgba(255,255,255,0.1); z-index: 40; }
+  #stage { flex: 1; width: 100%; display: flex; justify-content: center; align-items: center; padding: 16px 16px 76px 16px; transition: transform 0.2s; }
+  .page { background: white; overflow: hidden; position: relative; }
+  .page img { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; }
+  .hs-pin { position: absolute; transform: translate(-50%, -50%); background: ${state.config.accentColor}; color: white; border: 2px solid white; border-radius: 50px; padding: 5px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer; z-index: 25; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  .bar { position: fixed; bottom: 16px; background: rgba(17,24,39,0.9); backdrop-filter: blur(8px); padding: 8px 20px; border-radius: 50px; display: flex; align-items: center; gap: 16px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); z-index: 50; }
+  .bar button { background: transparent; border: none; color: white; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+  .bar button:hover { color: ${state.config.accentColor}; background: rgba(255,255,255,0.1); }
+  .counter { font-size: 0.9rem; color: #cbd5e1; }
+  .overlay { position: fixed; inset: 0; background: rgba(10,15,28,0.96); z-index: 100; display: flex; justify-content: center; align-items: center; }
+  .card { background: #111827; border: 1px solid #374151; padding: 24px; border-radius: 12px; width: 90%; max-width: 480px; text-align: center; }
+  ${protectContent ? '@media print { body { display: none !important; } }' : ''}
+</style>
+${openScript}${pageFlipCode}${closeScript}
+</head>`;
+
+        const partBody = `
+<body ${protectContent ? 'oncontextmenu="return false;"' : ''}>
+<div class="brand-badge">${brandName}</div>
+${password ? `<div id="lockScreen" class="overlay"><div class="card"><h3 style="margin-bottom:10px; color:${state.config.accentColor};">🔒 Publicación Protegida</h3><p style="font-size:0.85rem; color:#9ca3af; margin-bottom:14px;">Ingresa la contraseña para leer este documento.</p><input type="password" id="pwdIn" placeholder="Contraseña" style="width:100%; padding:10px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:white; margin-bottom:12px;"><button onclick="unlockBook()" style="width:100%; padding:10px; background:${state.config.accentColor}; color:white; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Desbloquear</button></div></div>` : ''}
+<div id="mediaModal" class="overlay" style="display:none;"><div class="card" style="text-align:left;"><div style="display:flex; justify-content:space-between; margin-bottom:10px;"><h4 id="mTitle" style="color:${state.config.accentColor};"></h4><button onclick="closeModal()" style="background:none; border:none; color:#9ca3af; font-size:1.2rem; cursor:pointer;">✕</button></div><div id="mBody"></div></div></div>
+<div id="stage"><div id="book"></div></div>
+<div class="bar">
+  <button onclick="pf.flipPrev()" title="Anterior">◀</button>
+  <span class="counter">Página <b id="cur">1</b> de <b id="tot">0</b></span>
+  <button onclick="pf.flipNext()" title="Siguiente">▶</button>
+  <button onclick="toggleFull()" title="Pantalla Completa">⛶</button>
+</div>
+${openScript}
+  const pages = ${pagesJson};
+  const cfg = ${configJson};
+  const hotspots = ${hotspotsJson};
+  const reqPwd = ${JSON.stringify(password)};
+  document.getElementById('tot').textContent = pages.length;
+
+  function unlockBook() {
+    if (document.getElementById('pwdIn').value === reqPwd) document.getElementById('lockScreen').style.display = 'none';
+    else alert('Contraseña incorrecta');
+  }
+
+  if (cfg.bgType === 'gradient') document.body.style.backgroundImage = 'linear-gradient(135deg, ' + cfg.bgColor1 + ', ' + cfg.bgColor2 + ')';
+  else if (cfg.bgType === 'wood') document.body.classList.add('wood');
+
+  let audioCtx = null;
+  function playSound() {
+    if (!cfg.soundEnabled || cfg.volume <= 0) return;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const dur = cfg.soundType === 'cardboard' ? 0.35 : 0.22;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.value = cfg.soundType === 'crisp' ? 1800 : (cfg.soundType === 'soft' ? 900 : 500);
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(cfg.volume * 0.6, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+    src.connect(flt); flt.connect(gain); gain.connect(audioCtx.destination); src.start();
+  }
+
+  function openHs(hs) {
+    if (hs.type === 'link') return window.open(hs.content.startsWith('http') ? hs.content : 'https://' + hs.content, '_blank');
+    document.getElementById('mTitle').textContent = hs.title;
+    if (hs.type === 'youtube') {
+      const m = hs.content.match(/(?:v=|youtu\\.be\\/|embed\\/)([a-zA-Z0-9_-]{11})/);
+      const vid = m ? m[1] : hs.content;
+        const ytUrl = 'https://youtube.com' + vid + '?autoplay=1';
+      document.getElementById('mBody').innerHTML = '<div style="position:relative;padding-bottom:56.25%;height:0;"><iframe src="' + ytUrl + '" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div>';
+    } else {
+      document.getElementById('mBody').innerHTML = '<p style="line-height:1.6;color:#e5e7eb;">' + hs.content + '</p>';
+    }
+    document.getElementById('mediaModal').style.display = 'flex';
+  }
+  function closeModal() { document.getElementById('mBody').innerHTML = ''; document.getElementById('mediaModal').style.display = 'none'; }
+
+  let pf = null;
+  function initBook() {
+    const curPage = pf ? pf.getCurrentPageIndex() : 0;
+    if (pf) pf.destroy();
+    const book = document.getElementById('book');
+    book.innerHTML = '';
+    const stage = document.getElementById('stage');
+    const isSingle = cfg.displayMode === 'single' || window.innerWidth <= 800;
+    const ratio = pages[0].width / pages[0].height;
+    let h = Math.min(stage.clientHeight - 30, 750);
+    let w = h * ratio;
+    const totW = isSingle ? w : w * 2;
+    if (totW > stage.clientWidth - 30) { const s = (stage.clientWidth - 30) / totW; w *= s; h *= s; }
+
+    pages.forEach((p, idx) => {
+      const div = document.createElement('div');
+      div.className = 'page';
+      div.dataset.density = (cfg.hardCover && (idx === 0 || idx === pages.length - 1)) ? 'hard' : 'soft';
+      div.innerHTML = '<img src="' + p.imgUrl + '">';
+      hotspots.filter(hs => hs.pageIndex === idx).forEach(hs => {
+        const btn = document.createElement('button');
+        btn.className = 'hs-pin';
+        btn.style.left = hs.xPct + '%';
+        btn.style.top = hs.yPct + '%';
+        btn.textContent = (hs.type === 'youtube' ? '▶ ' : (hs.type === 'link' ? '🔗 ' : 'ℹ️ ')) + hs.title;
+        btn.onclick = (e) => { e.stopPropagation(); openHs(hs); };
+        div.appendChild(btn);
+      });
+      book.appendChild(div);
+    });
+
+    pf = new St.PageFlip(book, {
+      width: Math.round(w), height: Math.round(h), size: 'fixed',
+      maxShadowOpacity: parseFloat(cfg.shadowOpacity), showCover: cfg.hardCover,
+      flippingTime: parseInt(cfg.flipTime), usePortrait: isSingle
+    });
+    pf.loadFromHTML(document.querySelectorAll('.page'));
+    pf.on('flip', (e) => { playSound(); document.getElementById('cur').textContent = e.data + 1; });
+    if (curPage > 0) setTimeout(() => pf.turnToPage(curPage), 50);
+  }
+
+  window.addEventListener('resize', () => { clearTimeout(window._rt); window._rt = setTimeout(initBook, 250); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') pf.flipNext(); if (e.key === 'ArrowLeft') pf.flipPrev(); });
+  function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  initBook();
+${closeScript}
+</body>
+</html>`;
+
+        const standaloneHtml = partHead + partBody;
+        const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = fileNameOverride || `${rawName}-flipbook.html`;
+        link.click();
+    } catch (err) {
+        alert('Error al exportar: ' + err.message);
+    } finally {
+        showLoader(false);
+    }
+}
+
+document.getElementById('exportHtmlBtn').onclick = () => generateExportPackage();
+document.getElementById('exportZipBtn').onclick = () => {
+    alert('📦 Se descargará como "index.html" autocontenido (listo para subir directo a cualquier hosting, Vercel, Netlify o cPanel sin carpetas extra).');
+    generateExportPackage('index.html');
+};
