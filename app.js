@@ -1,5 +1,5 @@
-// Configurar Worker de PDF.js
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+const cdnBase = 'https://cloudflare.com';
+pdfjsLib.GlobalWorkerOptions.workerSrc = cdnBase + 'pdf.worker.min.js';
 lucide.createIcons();
 
 // Estado Global de la Aplicación
@@ -70,19 +70,21 @@ class PaperSoundEngine {
     }
 }
 const soundEngine = new PaperSoundEngine();
+
 // 2. CARGA Y PROCESAMIENTO DE PDF
 document.getElementById('pdfInput').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     document.getElementById('fileNameDisplay').textContent = file.name;
-    showLoader(true, 'Subiendo PDF al servidor...');
+    showLoader(true, 'Cargando PDF...');
 
     const formData = new FormData();
     formData.append('pdfFile', file);
 
     try {
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        if (!res.ok) throw new Error('Sin servidor backend');
         const data = await res.json();
         state.bookId = data.id;
         await loadPDF(data.url);
