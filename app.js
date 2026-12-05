@@ -1,5 +1,5 @@
 const cdnBase = 'libs/pdf.worker.min.js';
-pdfjsLib.GlobalWorkerOptions.workerSrc = cdnBase + 'pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js';
 lucide.createIcons();
 
 // Estado Global de la Aplicación
