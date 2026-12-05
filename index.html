@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flipbook Studio Pro</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="libs/pdf.min.js"></script>
+    <script src="libs/page-flip.min.js"></script>
+    <script src="libs/lucide.min.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Barra Lateral de Control Total -->
+        <aside class="studio-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2><i data-lucide="book-open"></i> Flipbook Studio</h2>
+                <button id="toggleSidebarBtn" title="Ocultar Panel"><i data-lucide="panel-left-close"></i></button>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- Sección 1: Archivo -->
+                <div class="control-group">
+                    <label class="group-title">1. Documento PDF</label>
+                    <label for="pdfInput" class="upload-btn">
+                        <i data-lucide="upload-cloud"></i> Subir Libro PDF
+                    </label>
+                    <input type="file" id="pdfInput" accept="application/pdf" hidden>
+                    <p id="fileNameDisplay" class="file-info">Ningún archivo cargado</p>
+                </div>
+
+                <!-- Sección 2: Orientación y Formato -->
+                <div class="control-group">
+                    <label class="group-title">2. Formato y Vista</label>
+                    <div class="control-row">
+                        <span>Orientación:</span>
+                        <select id="orientationSelect">
+                            <option value="auto">Automática (Detectar PDF)</option>
+                            <option value="portrait">Vertical (Libro Clásico)</option>
+                            <option value="landscape">Horizontal (Catálogo/Revista)</option>
+                        </select>
+                    </div>
+                    <div class="control-row">
+                        <span>Modo de Página:</span>
+                        <select id="displayModeSelect">
+                            <option value="double">Doble Página</option>
+                            <option value="single">Página Única</option>
+                        </select>
+                    </div>
+                    <div class="control-row">
+                        <span>Portada Rígida:</span>
+                        <input type="checkbox" id="hardCoverCheck" checked>
+                    </div>
+                </div>
+
+                <!-- Sección 3: Tiempos y Transiciones -->
+                <div class="control-group">
+                    <label class="group-title">3. Tiempos y Físicas</label>
+                    <div class="control-col">
+                        <div class="label-val">
+                            <span>Velocidad de Giro:</span>
+                            <span id="flipTimeVal">800 ms</span>
+                        </div>
+                        <input type="range" id="flipTimeRange" min="200" max="2500" step="100" value="800">
+                    </div>
+
+                    <div class="control-col">
+                        <div class="label-val">
+                            <span>Intensidad de Sombra 3D:</span>
+                            <span id="shadowVal">50%</span>
+                        </div>
+                        <input type="range" id="shadowRange" min="0" max="1" step="0.1" value="0.5">
+                    </div>
+
+                    <div class="control-col">
+                        <div class="label-val">
+                            <span>Autoplay (Intervalo):</span>
+                            <span id="autoPlayVal">3.0 s</span>
+                        </div>
+                        <input type="range" id="autoPlayRange" min="1" max="15" step="0.5" value="3">
+                    </div>
+                </div>
+
+                <!-- Sección 4: Audio y Efectos -->
+                <div class="control-group">
+                    <label class="group-title">4. Sonido de Papel</label>
+                    <div class="control-row">
+                        <span>Activar Sonido:</span>
+                        <input type="checkbox" id="soundEnabledCheck" checked>
+                    </div>
+                    <div class="control-row">
+                        <span>Tipo de Papel:</span>
+                        <select id="soundTypeSelect">
+                            <option value="crisp">Papel Satinado (Revista)</option>
+                            <option value="soft">Papel Antiguo (Suave)</option>
+                            <option value="cardboard">Cartulina Gruesa</option>
+                        </select>
+                    </div>
+                    <div class="control-col">
+                        <div class="label-val">
+                            <span>Volumen:</span>
+                            <span id="volumeVal">70%</span>
+                        </div>
+                        <input type="range" id="volumeRange" min="0" max="1" step="0.05" value="0.7">
+                    </div>
+                </div>
+
+                <!-- Sección 5: Colores y Fondos -->
+                <div class="control-group">
+                    <label class="group-title">5. Estética y Entorno</label>
+                    <div class="control-row">
+                        <span>Color de Interfaz:</span>
+                        <input type="color" id="accentColorPicker" value="#6366f1">
+                    </div>
+                    <div class="control-row">
+                        <span>Tipo de Fondo:</span>
+                        <select id="bgTypeSelect">
+                            <option value="solid">Color Sólido</option>
+                            <option value="gradient">Degradado Estudio</option>
+                            <option value="wood">Escritorio Madera</option>
+                            <option value="image">Imagen Personalizada</option>
+                        </select>
+                    </div>
+                    <div class="control-row" id="bgColor1Row">
+                        <span>Color Principal:</span>
+                        <input type="color" id="bgColor1" value="#1e1e2e">
+                    </div>
+                    <div class="control-row" id="bgColor2Row" style="display:none;">
+                        <span>Color Secundario:</span>
+                        <input type="color" id="bgColor2" value="#0f172a">
+                    </div>
+                    <div class="control-col" id="bgImageRow" style="display:none;">
+                        <input type="file" id="bgImageInput" accept="image/*">
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+                    <button id="exportHtmlBtn" class="primary-btn" style="background: #10b981;">
+                        <i data-lucide="download"></i> Exportar Libro (HTML Único)
+                    </button>
+                    <button id="saveConfigBtn" class="primary-btn">
+                        <i data-lucide="save"></i> Guardar Ajustes Locales
+                    </button>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- Área Principal del Visor -->
+        <main class="viewport-area" id="viewportArea">
+            <button id="openSidebarBtn" class="floating-open-btn" style="display:none;">
+                <i data-lucide="sliders"></i> Ajustes
+            </button>
+
+            <!-- Pantalla de Carga -->
+            <div id="loaderOverlay" class="loader-overlay" style="display:none;">
+                <div class="spinner"></div>
+                <p id="loaderText">Procesando páginas del PDF...</p>
+            </div>
+
+            <!-- Contenedor del Libro -->
+            <div class="book-stage" id="bookStage">
+                <div id="flipbookContainer"></div>
+            </div>
+
+            <!-- Panel de Índice Interactivo Flotante -->
+            <div class="toc-drawer" id="tocDrawer">
+                <div class="toc-header">
+                    <h3>Índice Interactivo</h3>
+                    <button id="closeTocBtn"><i data-lucide="x"></i></button>
+                </div>
+                <div class="toc-tabs">
+                    <button class="toc-tab active" data-tab="outline">Capítulos</button>
+                    <button class="toc-tab" data-tab="thumbnails">Miniaturas</button>
+                </div>
+                <div id="tocOutlineList" class="toc-content"></div>
+                <div id="tocThumbnailsList" class="toc-content grid-thumbs" style="display:none;"></div>
+            </div>
+
+            <!-- Barra Inferior de Navegación -->
+            <footer class="bottom-toolbar">
+                <button id="tocToggleBtn" title="Índice y Miniaturas"><i data-lucide="list"></i> Índice</button>
+                <div class="nav-controls">
+                    <button id="firstPageBtn" title="Primera Página"><i data-lucide="chevrons-left"></i></button>
+                    <button id="prevPageBtn" title="Anterior"><i data-lucide="chevron-left"></i></button>
+                    <span class="page-counter">
+                        Página <input type="number" id="pageInput" value="0" min="1"> de <span id="totalPages">0</span>
+                    </span>
+                    <button id="nextPageBtn" title="Siguiente"><i data-lucide="chevron-right"></i></button>
+                    <button id="lastPageBtn" title="Última Página"><i data-lucide="chevrons-right"></i></button>
+                </div>
+                <div class="extra-controls">
+                    <button id="autoPlayBtn" title="Reproducción Automática"><i data-lucide="play"></i></button>
+                    <button id="zoomOutBtn" title="Alejar"><i data-lucide="zoom-out"></i></button>
+                    <button id="zoomInBtn" title="Acercar"><i data-lucide="zoom-in"></i></button>
+                    <button id="fullscreenBtn" title="Pantalla Completa"><i data-lucide="maximize"></i></button>
+                </div>
+            </footer>
+        </main>
+    </div>
+    <script src="app.js"></script>
+
+</body>
+
+</html>

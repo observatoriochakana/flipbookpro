@@ -418,3 +418,188 @@ function showLoader(show, text = '') {
     document.getElementById('loaderOverlay').style.display = show ? 'flex' : 'none';
     document.getElementById('loaderText').textContent = text;
 }
+
+// ==========================================
+// 7. ADAPTACIÓN AUTOMÁTICA A PANTALLA Y ZOOM
+// ==========================================
+let resizeTimer;
+window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+        if (state.pagesData.length > 0 && state.pageFlip) {
+            const currentPage = state.pageFlip.getCurrentPageIndex();
+            buildFlipbook();
+            setTimeout(() => state.pageFlip.turnToPage(currentPage), 50);
+        }
+    }, 250);
+});
+
+// Ajustar automáticamente en móviles al cargar
+if (window.innerWidth <= 900) {
+    state.config.displayMode = 'single';
+    document.getElementById('displayModeSelect').value = 'single';
+}
+
+// Zoom con Ctrl + Rueda del ratón
+document.getElementById('bookStage').addEventListener('wheel', (e) => {
+    if (e.ctrlKey) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.12 : -0.12;
+        state.zoomLevel = Math.min(Math.max(state.zoomLevel + delta, 0.6), 2.2);
+        document.getElementById('bookStage').style.transform = `scale(${state.zoomLevel})`;
+    }
+}, { passive: false });
+
+// Guardar ajustes en el navegador (Funciona 100% en Vercel)
+document.getElementById('saveConfigBtn').onclick = () => {
+    localStorage.setItem('flipbook_studio_config', JSON.stringify(state.config));
+    alert('✅ Ajustes guardados en tu navegador.');
+};
+
+// Cargar ajustes guardados al iniciar
+(function loadSavedConfig() {
+    const saved = localStorage.getItem('flipbook_studio_config');
+    if (!saved) return;
+    try {
+        Object.assign(state.config, JSON.parse(saved));
+        document.getElementById('orientationSelect').value = state.config.orientation;
+        document.getElementById('displayModeSelect').value = state.config.displayMode;
+        document.getElementById('hardCoverCheck').checked = state.config.hardCover;
+        document.getElementById('flipTimeRange').value = state.config.flipTime;
+        document.getElementById('flipTimeVal').textContent = `${state.config.flipTime} ms`;
+        document.getElementById('shadowRange').value = state.config.shadowOpacity;
+        document.getElementById('shadowVal').textContent = `${Math.round(state.config.shadowOpacity * 100)}%`;
+        document.getElementById('soundEnabledCheck').checked = state.config.soundEnabled;
+        document.getElementById('soundTypeSelect').value = state.config.soundType;
+        document.getElementById('volumeRange').value = state.config.volume;
+        document.getElementById('volumeVal').textContent = `${Math.round(state.config.volume * 100)}%`;
+        document.getElementById('accentColorPicker').value = state.config.accentColor;
+        document.documentElement.style.setProperty('--accent-color', state.config.accentColor);
+        document.getElementById('bgTypeSelect').value = state.config.bgType;
+        document.getElementById('bgColor1').value = state.config.bgColor1;
+        document.getElementById('bgColor2').value = state.config.bgColor2;
+        applyBackground();
+    } catch (e) {}
+})();
+
+// ==========================================
+// 8. EXPORTADOR PRO A ARCHIVO HTML ÚNICO
+// ==========================================
+document.getElementById('exportHtmlBtn').onclick = async () => {
+    if (state.pagesData.length === 0) {
+        return alert('⚠️ Primero sube un libro en PDF para poder exportarlo.');
+    }
+
+    showLoader(true, 'Empaquetando libro interactivo autónomo...');
+
+    try {
+        // Leer el motor 3D local para incrustarlo dentro del HTML exportado
+        const pageFlipCode = await fetch('libs/page-flip.min.js').then(r => r.text());
+        const fileName = document.getElementById('fileNameDisplay').textContent.replace(/\.pdf$/i, '') || 'mi-flipbook';
+        const pagesJson = JSON.stringify(state.pagesData);
+        const configJson = JSON.stringify(state.config);
+
+        const standaloneHtml = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${fileName} - Flipbook Interactivo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; background: ${state.config.bgColor1}; color: #fff; background-size: cover; background-position: center; }
+  body.wood { background-image: radial-gradient(circle, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.7) 100%), repeating-linear-gradient(90deg, #3e2723 0px, #4e342e 40px, #3e2723 80px); }
+  #stage { flex: 1; width: 100%; display: flex; justify-content: center; align-items: center; padding: 16px 16px 76px 16px; transition: transform 0.2s; }
+  .page { background: white; overflow: hidden; }
+  .page img { width: 100%; height: 100%; object-fit: fill; display: block; }
+  .bar { position: fixed; bottom: 16px; background: rgba(17,24,39,0.9); backdrop-filter: blur(8px); padding: 8px 20px; border-radius: 50px; display: flex; align-items: center; gap: 16px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); z-index: 50; }
+  .bar button { background: transparent; border: none; color: white; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+  .bar button:hover { color: ${state.config.accentColor}; background: rgba(255,255,255,0.1); }
+  .counter { font-size: 0.9rem; color: #cbd5e1; }
+</style>
+<script>${pageFlipCode}<\/script>
+</head>
+<body>
+<div id="stage"><div id="book"></div></div>
+<div class="bar">
+  <button onclick="pf.flipPrev()" title="Anterior">◀</button>
+  <span class="counter">Página <b id="cur">1</b> de <b id="tot">0</b></span>
+  <button onclick="pf.flipNext()" title="Siguiente">▶</button>
+  <button onclick="toggleFull()" title="Pantalla Completa">⛶</button>
+</div>
+<script>
+  const pages = ${pagesJson};
+  const cfg = ${configJson};
+  document.getElementById('tot').textContent = pages.length;
+
+  if (cfg.bgType === 'gradient') document.body.style.backgroundImage = 'linear-gradient(135deg, ' + cfg.bgColor1 + ', ' + cfg.bgColor2 + ')';
+  else if (cfg.bgType === 'wood') document.body.classList.add('wood');
+
+  let audioCtx = null;
+  function playSound() {
+    if (!cfg.soundEnabled || cfg.volume <= 0) return;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const dur = cfg.soundType === 'cardboard' ? 0.35 : 0.22;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.value = cfg.soundType === 'crisp' ? 1800 : (cfg.soundType === 'soft' ? 900 : 500);
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(cfg.volume * 0.6, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+    src.connect(flt); flt.connect(gain); gain.connect(audioCtx.destination); src.start();
+  }
+
+  let pf = null;
+  function initBook() {
+    const curPage = pf ? pf.getCurrentPageIndex() : 0;
+    if (pf) pf.destroy();
+    const book = document.getElementById('book');
+    book.innerHTML = '';
+    const stage = document.getElementById('stage');
+    const isSingle = cfg.displayMode === 'single' || window.innerWidth <= 800;
+    const ratio = pages[0].width / pages[0].height;
+    let h = Math.min(stage.clientHeight - 30, 750);
+    let w = h * ratio;
+    const totW = isSingle ? w : w * 2;
+    if (totW > stage.clientWidth - 30) { const s = (stage.clientWidth - 30) / totW; w *= s; h *= s; }
+
+    pages.forEach((p, idx) => {
+      const div = document.createElement('div');
+      div.className = 'page';
+      div.dataset.density = (cfg.hardCover && (idx === 0 || idx === pages.length - 1)) ? 'hard' : 'soft';
+      div.innerHTML = '<img src="' + p.imgUrl + '">';
+      book.appendChild(div);
+    });
+
+    pf = new St.PageFlip(book, {
+      width: Math.round(w), height: Math.round(h), size: 'fixed',
+      maxShadowOpacity: parseFloat(cfg.shadowOpacity), showCover: cfg.hardCover,
+      flippingTime: parseInt(cfg.flipTime), usePortrait: isSingle
+    });
+    pf.loadFromHTML(document.querySelectorAll('.page'));
+    pf.on('flip', (e) => { playSound(); document.getElementById('cur').textContent = e.data + 1; });
+    if (curPage > 0) setTimeout(() => pf.turnToPage(curPage), 50);
+  }
+
+  window.addEventListener('resize', () => { clearTimeout(window._rt); window._rt = setTimeout(initBook, 250); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') pf.flipNext(); if (e.key === 'ArrowLeft') pf.flipPrev(); });
+  function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  initBook();
+<\/script>
+</body>
+</html>`;
+
+        // Descargar el archivo HTML generado
+        const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `${fileName}-flipbook.html`;
+        link.click();
+    } catch (err) {
+        alert('Error al exportar el libro: ' + err.message);
+    } finally {
+        showLoader(false);
+    }
+};
