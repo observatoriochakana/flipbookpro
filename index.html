@@ -135,6 +135,15 @@
                     </div>
                 </div>
 
+                                <!-- Sección 6: Capa Multimedia (Hotspots) -->
+                <div class="control-group">
+                    <label class="group-title">6. Zonas Interactivas</label>
+                    <button id="toggleHotspotModeBtn" class="upload-btn" style="background:#374151;">
+                        <i data-lucide="mouse-pointer-click"></i> Modo Añadir Hotspot: OFF
+                    </button>
+                    <p style="font-size:0.75rem; color:#9ca3af;">Actívalo y haz clic sobre cualquier página para insertar videos de YouTube, enlaces o notas.</p>
+                </div>
+
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
                     <button id="exportHtmlBtn" class="primary-btn" style="background: #10b981;">
                         <i data-lucide="download"></i> Exportar Libro (HTML Único)
@@ -173,10 +182,20 @@
                 <div class="toc-tabs">
                     <button class="toc-tab active" data-tab="outline">Capítulos</button>
                     <button class="toc-tab" data-tab="thumbnails">Miniaturas</button>
+                    <button class="toc-tab" data-tab="search">Buscar</button>
+                    <button class="toc-tab" data-tab="bookmarks">Notas</button>
                 </div>
                 <div id="tocOutlineList" class="toc-content"></div>
                 <div id="tocThumbnailsList" class="toc-content grid-thumbs" style="display:none;"></div>
-            </div>
+                <div id="tocSearchPanel" class="toc-content" style="display:none;">
+                    <div style="display:flex; gap:6px; margin-bottom:10px;">
+                        <input type="text" id="pdfSearchInput" placeholder="Buscar palabra en el libro..." style="flex:1; background:#1f2937; color:white; border:1px solid #374151; padding:6px 10px; border-radius:6px;">
+                        <button id="pdfSearchBtn" style="background:var(--accent-color); color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer;">Ir</button>
+                    </div>
+                    <div id="pdfSearchResults"></div>
+                </div>
+                <div id="tocBookmarksList" class="toc-content" style="display:none;"></div>
+
 
             <!-- Barra Inferior de Navegación -->
             <footer class="bottom-toolbar">
@@ -191,14 +210,46 @@
                     <button id="lastPageBtn" title="Última Página"><i data-lucide="chevrons-right"></i></button>
                 </div>
                 <div class="extra-controls">
-                    <button id="autoPlayBtn" title="Reproducción Automática"><i data-lucide="play"></i></button>
+                    <button id="readerModeBtn" title="Modo Lectura Pura (Tecla L)"><i data-lucide="file-text"></i></button>
+                    <button id="bookmarkBtn" title="Guardar Marcador / Nota"><i data-lucide="bookmark"></i></button>
+                    <button id="autoPlayBtn" title="Autoplay (Espacio)"><i data-lucide="play"></i></button>
                     <button id="zoomOutBtn" title="Alejar"><i data-lucide="zoom-out"></i></button>
+                    <span id="zoomLevelDisplay" style="font-size:0.8rem; color:#9ca3af; min-width:38px; text-align:center;">100%</span>
                     <button id="zoomInBtn" title="Acercar"><i data-lucide="zoom-in"></i></button>
-                    <button id="fullscreenBtn" title="Pantalla Completa"><i data-lucide="maximize"></i></button>
+                    <button id="fullscreenBtn" title="Pantalla Completa (Tecla F)"><i data-lucide="maximize"></i></button>
                 </div>
+
             </footer>
+
         </main>
     </div>
+
+        <!-- Modal Multimedia (Videos YouTube / Crear Hotspot) -->
+    <div id="mediaModal" class="loader-overlay" style="display:none; z-index:80;">
+        <div style="background:#111827; border:1px solid #374151; border-radius:12px; padding:20px; width:90%; max-width:560px; position:relative;">
+            <button id="closeMediaModalBtn" style="position:absolute; top:12px; right:12px; background:transparent; border:none; color:#9ca3af; cursor:pointer;"><i data-lucide="x"></i></button>
+            <h3 id="mediaModalTitle" style="margin-bottom:12px; color:var(--accent-color);">Contenido Interactivo</h3>
+            <div id="mediaModalBody"></div>
+        </div>
+    </div>
+
+        <!-- Modal Modo Lectura Pura (Texto Reflow) -->
+    <div id="readerModal" class="loader-overlay" style="display:none; z-index:85;">
+        <div id="readerBox" class="reader-box theme-dark">
+            <div class="reader-header">
+                <span id="readerPageLabel" style="font-weight:700;">Lectura Pura - Página 1</span>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button id="fontDownBtn" title="Reducir letra">A-</button>
+                    <button id="fontUpBtn" title="Aumentar letra">A+</button>
+                    <button id="themeDarkBtn" title="Modo Noche">🌙</button>
+                    <button id="themeSepiaBtn" title="Modo Papel Sepia">📜</button>
+                    <button id="closeReaderBtn" title="Cerrar"><i data-lucide="x"></i></button>
+                </div>
+            </div>
+            <div id="readerTextBody" class="reader-body"></div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 
 </body>
